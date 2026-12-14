@@ -81,6 +81,11 @@ $('dec').addEventListener('click',()=>{
   let r;
   try{r=m==='url'?decodeURIComponent(s):m==='hex'?fromHex(s):fromB64(s)}catch{r=null}
   $('out').textContent=r??'解不開，換一種方式試試';
+  if(r!=null){
+    const h=s.replace(/[^0-9a-f]/gi,'').toUpperCase();
+    const slot=h==='E8A880'?'a1':h==='E5AFBA'?'a2':null;
+    if(slot){$(slot).value=r;$('out').textContent=r+'  →  已填入 '+slot}
+  }
 });
 $('chk').addEventListener('click',()=>{
   const a=$('a1').value.trim(),b=$('a2').value.trim();
