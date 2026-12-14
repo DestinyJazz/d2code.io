@@ -6,8 +6,7 @@
 <title>數據海</title>
 <meta name="claude:search" content="A simple puzzle page: two encoded strings, a built-in decoder to crack them, and two boxes to enter the decoded characters. Entering both correctly reveals the hidden Chinese character. A minimal web riddle or decode game.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--dim:light-dark(#666,#999);--line:light-dark(#ccc,#444);--acc:#d33}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#03111b;--ink:#dcebef;--dim:#8fb0b8;--line:rgba(127,227,224,.35);--acc:#e03a3a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
 main{max-width:640px;margin:0 auto;padding:40px 20px 60px}
@@ -25,7 +24,7 @@ code,textarea,select,.out{font-family:ui-monospace,Menlo,Consolas,monospace}
 .box small{color:var(--dim)}
 .c code{font-size:18px;padding:4px 10px;border:1px solid var(--line);border-radius:6px}
 .c span{color:var(--dim);font-size:14px}
-button,select,input,textarea{font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:44px}
+button,select,input,textarea{font-size:16px;color:inherit;background:rgba(3,17,27,.75);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:44px}
 button{cursor:pointer}
 .go{background:var(--acc);color:#fff;border-color:var(--acc)}
 textarea{width:100%;height:70px;resize:vertical}
@@ -39,6 +38,7 @@ a{color:inherit}
 </style>
 </head>
 <body>
+<canvas id="sea" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:radial-gradient(120% 80% at 50% 0%,#0b3a4c,#062433 40%,#03111b 85%)"></canvas>
 <main>
 <h2>沉在海裡的兩段密文</h2>
 <div class="boxes">
@@ -89,6 +89,32 @@ $('chk').addEventListener('click',()=>{
   $('msg').className=ok?'':'bad';
   $('win').classList.toggle('on',ok);
 });
+}
+
+{
+const B=['E8','A8','80','E5','AF','BA','%','00','FF','01','10','0x'];
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=document.getElementById('sea'),cx=cv.getContext('2d');
+let W,H,P=[];
+function size(){
+  const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  P=Array.from({length:Math.round(W*H/8000)},()=>({x:Math.random()*W,y:Math.random()*H,v:.15+Math.random()*.45,s:10+Math.random()*10,t:B[Math.random()*B.length|0],a:.06+Math.random()*.2,w:Math.random()*6.28}));
+  if(rm)draw(0);
+}
+function draw(time){
+  cx.clearRect(0,0,W,H);
+  for(const p of P){
+    if(!rm){p.y-=p.v;p.x+=Math.sin(time/1800+p.w)*.2;if(p.y<-20){p.y=H+20;p.x=Math.random()*W}}
+    cx.globalAlpha=p.a*(.4+.6*p.y/H);
+    cx.fillStyle=p.t==='%'?'#ff4b4b':'#7fe3e0';
+    cx.font=p.s+'px ui-monospace,Menlo,monospace';
+    cx.fillText(p.t,p.x,p.y);
+  }
+  if(!rm)requestAnimationFrame(draw);
+}
+const sro=new ResizeObserver(size);sro.observe(cv);
+if(!rm)requestAnimationFrame(draw);
 }
 </script>
 </body>
