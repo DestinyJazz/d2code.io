@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>數據海</title>
+<meta name="claude:search" content="A simple puzzle page: two encoded strings, a built-in decoder to crack them, and two boxes to enter the decoded characters. Entering both correctly reveals the hidden Chinese character. A minimal web riddle or decode game.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--dim:light-dark(#666,#999);--line:light-dark(#ccc,#444);--acc:#d33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+h1{font-size:32px;margin:0 0 24px}
+h2{font-size:17px;margin:32px 0 10px}
+code,textarea,select,.out{font-family:ui-monospace,Menlo,Consolas,monospace}
+.c{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+.boxes{display:flex;flex-wrap:wrap;gap:24px;margin-top:24px}
+.box{display:flex;flex-direction:column;align-items:center;gap:8px}
+.lidbtn{border:0;padding:0;background:none;width:96px;height:80px;position:relative;cursor:pointer}
+.lidbtn i{position:absolute;left:4px;right:4px;bottom:0;height:52px;border:2px solid var(--ink);border-radius:4px}
+.lidbtn b{position:absolute;left:0;right:0;top:6px;height:18px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);transition:transform .4s}
+.box.open .lidbtn b{transform:translate(18px,-10px) rotate(18deg)}
+.box .in{display:none}.box.open .in{display:flex}
+.box small{color:var(--dim)}
+.c code{font-size:18px;padding:4px 10px;border:1px solid var(--line);border-radius:6px}
+.c span{color:var(--dim);font-size:14px}
+button,select,input,textarea{font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:44px}
+button{cursor:pointer}
+.go{background:var(--acc);color:#fff;border-color:var(--acc)}
+textarea{width:100%;height:70px;resize:vertical}
+.out{min-height:44px;padding:8px 12px;border:1px dashed var(--line);border-radius:6px;font-size:22px;word-break:break-all}
+.ans input{width:64px;text-align:center;font-size:24px}
+#msg{color:var(--dim)}#msg.bad{color:var(--acc)}
+#win{display:none;margin-top:28px;font-size:56px;text-align:center}
+#win.on{display:block}
+#win small{display:block;font-size:14px;color:var(--dim)}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h2>沉在海裡的兩段密文</h2>
+<div class="boxes">
+<div class="box"><button class="lidbtn" aria-label="打開盒子 a1"><b></b><i></i></button><small>a1</small><div class="c in"><code>%E8%A8%80</code><button data-c="%E8%A8%80">放進破譯器</button></div></div>
+<div class="box"><button class="lidbtn" aria-label="打開盒子 a2"><b></b><i></i></button><small>a2</small><div class="c in"><code>%E5%AF%BA</code><button data-c="%E5%AF%BA">放進破譯器</button></div></div>
+</div>
+
+<h2>破譯器</h2>
+<textarea id="src" placeholder="貼上密文"></textarea>
+<div class="c">
+  <select id="mode" aria-label="解碼方式">
+    <option value="b64">Base64</option>
+    <option value="hex">Hex</option>
+    <option value="url">URL decode</option>
+  </select>
+  <button class="go" id="dec">破譯</button>
+</div>
+<div class="out" id="out" aria-live="polite"></div>
+
+<h2>填入答案</h2>
+<div class="c ans">
+  <label>a1 <input id="a1" maxlength="2"></label>
+  <label>a2 <input id="a2" maxlength="2"></label>
+  <button class="go" id="chk">確認</button>
+</div>
+<p id="msg" aria-live="polite"></p>
+<div id="win">言 + 寺 = 詩<small>你遺失的，已經尋回</small></div>
+
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.lidbtn').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{$('src').value=b.dataset.c;$('out').textContent=''}));
+const td=new TextDecoder('utf-8',{fatal:true});
+const fromHex=s=>{s=s.replace(/[^0-9a-f]/gi,'');if(!s||s.length%2)throw 0;return td.decode(new Uint8Array(s.match(/../g).map(h=>parseInt(h,16))))};
+const fromB64=s=>td.decode(Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0)));
+$('dec').addEventListener('click',()=>{
+  const s=$('src').value.trim(),m=$('mode').value;
+  let r;
+  try{r=m==='url'?decodeURIComponent(s):m==='hex'?fromHex(s):fromB64(s)}catch{r=null}
+  $('out').textContent=r??'解不開，換一種方式試試';
+});
+$('chk').addEventListener('click',()=>{
+  const a=$('a1').value.trim(),b=$('a2').value.trim();
+  const ok=a==='言'&&b==='寺';
+  $('msg').textContent=ok?'':(a==='寺'&&b==='言'?'次序反了':'還不對');
+  $('msg').className=ok?'':'bad';
+  $('win').classList.toggle('on',ok);
+});
+}
+</script>
+</body>
+</html>
